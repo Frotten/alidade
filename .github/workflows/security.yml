@@ -38,6 +38,8 @@ jobs:
           ignore-unfixed: true
           format: sarif
           output: trivy-results.sarif
+          limit-severities-for-sarif: true
+          version: v0.77.0
           # Fail the job on findings; the SARIF upload still runs below.
           exit-code: "1"
 
