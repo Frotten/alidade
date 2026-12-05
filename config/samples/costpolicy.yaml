@@ -1,0 +1,20 @@
+apiVersion: alidade.example.com/v1alpha1
+kind: CostPolicy
+metadata:
+  name: default
+spec:
+  prometheusURL: http://prometheus-server.monitoring.svc:9090
+  lookbackWindow: 168h
+  cpuThresholdPercent: 50
+  memoryThresholdPercent: 50
+  allocationStrategy: requests
+  dryRun: true
+  ttlDefault: 72h
+  gitops:
+    provider: forgejo
+    url: https://git.example.com
+    repository: platform/deploy
+    branch: main
+    path: clusters/prod
+    tokenSecret: alidade-forgejo
+    tokenSecretKey: token

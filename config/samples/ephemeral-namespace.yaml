@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: preview-pr-4312
+  annotations:
+    alidade.io/expires-at: "2026-12-08T18:00:00Z"
+    alidade.io/owner: team-payments

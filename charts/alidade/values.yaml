@@ -1,0 +1,31 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/blakeridgway/alidade-operator
+  tag: ""
+  pullPolicy: IfNotPresent
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+ingest:
+  enabled: true
+  replicaCount: 1
+  bind: "0.0.0.0:8090"
+  image:
+    repository: ghcr.io/blakeridgway/alidade-ingest
+    tag: ""
+    pullPolicy: IfNotPresent
+  export:
+    secretName: ""
+    mountPath: /data/export.csv.gz
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 256Mi

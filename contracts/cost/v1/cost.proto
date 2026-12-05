@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package alidade.cost.v1;
+
+option go_package = "github.com/blakeridgway/alidade/gen/cost/v1;costv1";
+
+// CostRecord is a normalized row from a cloud billing export.
+message CostRecord {
+  string period = 1;          // YYYY-MM-DD
+  string subscription_id = 2;
+  string resource_group = 3;
+  string resource_id = 4;
+  string meter = 5;
+  string quantity = 6;        // decimal string, never a float
+  string cost = 7;            // decimal string, never a float
+  string currency = 8;
+  map<string, string> tags = 9;
+}
+
+message GetDailyCostsRequest {
+  string period = 1;          // optional YYYY-MM-DD filter
+  string resource_group = 2;  // optional filter
+}
+
+message GetDailyCostsResponse {
+  repeated CostRecord records = 1;
+}
+
+service CostService {
+  rpc GetDailyCosts(GetDailyCostsRequest) returns (GetDailyCostsResponse);
+  rpc Refresh(GetDailyCostsRequest) returns (GetDailyCostsResponse);
+}

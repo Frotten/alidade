@@ -1,0 +1,4 @@
+UsageDate,SubscriptionId,ResourceGroup,ResourceId,MeterName,Quantity,CostInBillingCurrency,BillingCurrency
+2026-12-01,00000000-0000-0000-0000-000000000001,MC_rg-prod_aks-prod_westus2,/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_rg-prod_aks-prod_westus2/providers/Microsoft.Compute/virtualMachineScaleSets/aks-nodepool1-12345678-vmss,Standard_D4s_v5,744,892.50,USD
+2026-12-01,00000000-0000-0000-0000-000000000001,MC_rg-prod_aks-prod_westus2,/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_rg-prod_aks-prod_westus2/providers/Microsoft.Network/loadBalancers/kubernetes,Standard Load Balancer,1,18.25,USD
+2026-12-01,00000000-0000-0000-0000-000000000001,MC_rg-prod_aks-prod_westus2,/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/MC_rg-prod_aks-prod_westus2/providers/Microsoft.Storage/storageAccounts/aksprod,Standard SSD Managed Disks,2048,61.44,USD
