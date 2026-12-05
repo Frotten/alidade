@@ -1,0 +1,10 @@
+# Default owner. Split these by area as maintainers join.
+* @blakeridgway
+
+/api/ @blakeridgway
+/internal/controller/ @blakeridgway
+/internal/ttl/ @blakeridgway
+/config/rbac/ @blakeridgway
+/ingest/ @blakeridgway
+/charts/ @blakeridgway
+/.github/ @blakeridgway
