@@ -22,10 +22,22 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: ingest
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: ingest
           image: "{{ .Values.ingest.image.repository }}:{{ .Values.ingest.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.ingest.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           ports:
             - name: http
               containerPort: 8090
@@ -36,12 +48,14 @@ spec:
             - name: ALIDADE_EXPORT
               value: {{ .Values.ingest.export.mountPath | quote }}
             {{- end }}
-          {{- if .Values.ingest.export.secretName }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.ingest.export.secretName }}
             - name: export
               mountPath: /data
               readOnly: true
-          {{- end }}
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /healthz
@@ -56,12 +70,14 @@ spec:
             periodSeconds: 10
           resources:
             {{- toYaml .Values.ingest.resources | nindent 12 }}
-      {{- if .Values.ingest.export.secretName }}
       volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.ingest.export.secretName }}
         - name: export
           secret:
             secretName: {{ .Values.ingest.export.secretName }}
-      {{- end }}
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

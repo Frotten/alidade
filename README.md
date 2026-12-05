@@ -81,7 +81,7 @@ testdata/              Azure export fixtures
 
 ## Prerequisites
 
-- Go 1.23+
+- Go 1.26+
 - Rust stable (1.83+)
 - Helm 3.x
 - `kubectl`, plus a cluster with Prometheus for the operator
@@ -185,6 +185,9 @@ spec:
 - Commits are signed with a FIDO2 YubiKey. Setup lives in
   [`docs/signing.md`](docs/signing.md).
 - `make all` runs the Go build, Rust check, tests, and Helm lint.
+- CI runs Trivy (vulnerabilities, misconfiguration, secrets) and Gitleaks on
+  push, pull request, and a weekly schedule. Trivy findings are uploaded to the
+  GitHub Security tab.
 
 ## Contributing
 
