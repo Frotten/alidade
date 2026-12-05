@@ -6,17 +6,20 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/shopspring/decimal"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	alidadev1alpha1 "github.com/blakeridgway/alidade/api/v1alpha1"
+	"github.com/blakeridgway/alidade/internal/costclient"
 	"github.com/blakeridgway/alidade/internal/promql"
+	"github.com/blakeridgway/alidade/internal/report"
 )
 
 // CostPolicyReconciler computes rightsizing recommendations from Prometheus.
@@ -71,6 +74,24 @@ func (r *CostPolicyReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 		return ctrl.Result{}, err
 	}
 
+	var costPerCoreMonth decimal.Decimal
+	var currency string
+	if policy.Spec.IngestEndpoint != "" {
+		records, err := costclient.New(policy.Spec.IngestEndpoint).Fetch(ctx)
+		if err != nil {
+			logger.Error(err, "fetch ingest costs; continuing without cost")
+		} else {
+			summary := costclient.Summarize(records)
+			currency = summary.Currency
+			costPerCoreMonth = summary.CostPerCoreMonth(report.TotalRequestedCores(deployments.Items))
+			logger.Info("cost baseline",
+				"records", summary.Records,
+				"monthlyTotal", summary.MonthlyTotal().String(),
+				"currency", currency,
+				"costPerCoreMonth", costPerCoreMonth.String())
+		}
+	}
+
 	window := promDuration(lookback)
 	for i := range deployments.Items {
 		d := &deployments.Items[i]
@@ -105,9 +126,16 @@ func (r *CostPolicyReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      d.Name,
 				Namespace: d.Namespace,
-				Labels:    map[string]string{"alidade.io/workload": d.Name},
 			},
-			Spec: alidadev1alpha1.RightsizingRecommendationSpec{
+		}
+
+		op, err := controllerutil.CreateOrUpdate(ctx, r.Client, rec, func() error {
+			if rec.Labels == nil {
+				rec.Labels = map[string]string{}
+			}
+			rec.Labels["alidade.io/workload"] = d.Name
+
+			rec.Spec = alidadev1alpha1.RightsizingRecommendationSpec{
 				Target: alidadev1alpha1.WorkloadRef{
 					Kind: "Deployment", Namespace: d.Namespace, Name: d.Name,
 				},
@@ -121,17 +149,21 @@ func (r *CostPolicyReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 				},
 				Confidence: "medium",
 				Window:     window,
-			},
-		}
-
-		if err := r.Create(ctx, rec); err != nil {
-			if apierrors.IsAlreadyExists(err) {
-				continue
 			}
-			logger.Error(err, "create recommendation", "deployment", d.Name, "namespace", d.Namespace)
+
+			if costPerCoreMonth.Sign() > 0 {
+				saved := report.MonthlySavings(rec, costPerCoreMonth)
+				rec.Spec.EstimatedMonthlySavings = report.FormatMoney(saved, currency)
+			} else {
+				rec.Spec.EstimatedMonthlySavings = ""
+			}
+			return nil
+		})
+		if err != nil {
+			logger.Error(err, "reconcile recommendation", "deployment", d.Name, "namespace", d.Namespace)
 			continue
 		}
-		logger.Info("created recommendation", "deployment", d.Name, "namespace", d.Namespace)
+		logger.Info("reconciled recommendation", "deployment", d.Name, "namespace", d.Namespace, "operation", op)
 	}
 
 	policy.Status.ObservedGeneration = policy.Generation

@@ -27,7 +27,8 @@ directly on things Git does not own (annotated ephemeral namespaces).
 | `CostPolicy` and `RightsizingRecommendation` CRDs | ✅ implemented |
 | PromQL P95 usage vs. resource requests | ✅ implemented |
 | `alidade report` and `alidade ttl list` | ✅ implemented |
-| Decimal-safe cost attribution | ✅ implemented, tested |
+| Decimal-safe cost attribution and `alidade cost` | ✅ implemented, tested |
+| Monthly savings on recommendations | ✅ implemented |
 | Azure CSV/gzip ingest (`/costs`, `/metrics`, `/healthz`) | ✅ implemented |
 | CRDs, RBAC, Helm chart, Dockerfiles | ✅ implemented |
 | Forgejo pull-request generation | 🚧 planned |
@@ -118,10 +119,11 @@ ALIDADE_EXPORT=../testdata/azure_export/sample.csv cargo run
 # curl http://localhost:8090/costs
 ```
 
-Print recommendations and TTLs with the CLI:
+Print recommendations, cost allocation, and TTLs with the CLI:
 
 ```sh
 go run ./cmd/alidade report
+go run ./cmd/alidade cost --ingest http://localhost:8090
 go run ./cmd/alidade ttl list
 ```
 
@@ -136,6 +138,7 @@ metadata:
   name: default
 spec:
   prometheusURL: http://prometheus-server.monitoring.svc:9090
+  ingestEndpoint: http://alidade-ingest.alidade-system.svc:8090
   lookbackWindow: 168h
   cpuThresholdPercent: 50
   memoryThresholdPercent: 50
@@ -167,8 +170,10 @@ spec:
 4. In the planned v0.1 loop, a recommendation becomes a pull request against
    the GitOps repository (Forgejo), keeping Argo CD / Flux authoritative.
 5. `alidade-ingest` parses Azure Cost Management exports, normalizes them, and
-   serves cost records. The Go side allocates cluster spend across namespaces
-   by request-hours; the unallocated remainder is reported as
+   serves cost records. When `ingestEndpoint` is set, the operator fetches those
+   records, derives a cost-per-core-month, and fills `EstimatedMonthlySavings`
+   on each recommendation. `alidade cost` allocates cluster spend across
+   namespaces by request-hours; the unallocated remainder is reported as
    `cluster-overhead`. See [`docs/attribution.md`](docs/attribution.md).
 6. Namespaces annotated with `alidade.io/expires-at` are eligible for reaping
    by a separate, least-privilege worker.

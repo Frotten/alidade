@@ -4,6 +4,7 @@ metadata:
   name: default
 spec:
   prometheusURL: http://prometheus-server.monitoring.svc:9090
+  ingestEndpoint: http://alidade-ingest.alidade-system.svc:8090
   lookbackWindow: 168h
   cpuThresholdPercent: 50
   memoryThresholdPercent: 50

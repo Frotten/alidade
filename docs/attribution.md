@@ -28,6 +28,18 @@ overhead = total_cost - sum(share_n)
 absorbes the control plane, system components, and decimal rounding, so the
 allocated shares always sum exactly to the invoice total.
 
+## Surfacing
+
+- `alidade cost` prints the per-namespace split plus the `cluster-overhead`
+  remainder for the current cluster.
+- When `CostPolicy.spec.ingestEndpoint` is set, the operator derives
+  `cost-per-core-month = monthly cluster cost / total requested cores` and
+  fills `RightsizingRecommendation.spec.estimatedMonthlySavings` from the
+  current-versus-recommended CPU delta.
+- The ingest assumes daily export rows. `Summary.Days` is the span of `period`
+  values, and the monthly total scales the export total by `30 / days`. A
+  monthly-summary export needs a normalization pass before it is used this way.
+
 ## Caveats
 
 - This is a **shared-cost model**. A namespace that requests a lot but uses

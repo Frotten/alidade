@@ -61,7 +61,8 @@ surface area small.
 `contracts/cost/v1/cost.proto` is the source of truth between the Rust ingest
 service and the Go consumers. Costs are decimal strings, never floats, so
 rounding never silently loses money. Code generation (`buf generate`) is a
-v0.1 task; the v0 scaffold exercises the HTTP path (`/costs`, `/metrics`).
+v0.1 task; the Go operator and CLI consume the HTTP `/costs` endpoint today,
+and `/metrics` is scraped for ingest health.
 
 ## Out of scope for v0
 

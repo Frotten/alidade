@@ -65,3 +65,18 @@ impl Index {
         String::new()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn loads_sample_export() {
+        let rows = load_export(std::path::Path::new("../testdata/azure_export/sample.csv"))
+            .expect("load sample export");
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0].resource_group, "MC_rg-prod_aks-prod_westus2");
+        assert!(rows[0].is_aks_related());
+        assert_eq!(rows[0].cost, "892.50");
+    }
+}
